@@ -4453,12 +4453,23 @@
         const DIR = 'photos';
         const EXT = /\.(jpg|jpeg|png|webp|gif)$/i;
         const applyOne = (card, url) => {
-          new THREE.TextureLoader().load(url, (tex) => {
+          const img = new Image();
+          img.crossOrigin = 'anonymous';
+          img.onload = () => {
+            const cvs = document.createElement('canvas');
+            cvs.width = 512;
+            cvs.height = 512;
+            const c = cvs.getContext('2d');
+            const side = Math.min(img.width, img.height);
+            c.drawImage(img, (img.width - side) * 0.5, (img.height - side) * 0.5, side, side, 0, 0, 512, 512);
+            const tex = new THREE.CanvasTexture(cvs);
             tex.encoding = THREE.sRGBEncoding;
             if (card.photoMat.map && card.photoMat.map.dispose) card.photoMat.map.dispose();
             card.photoMat.map = tex;
             card.photoMat.needsUpdate = true;
-          }, undefined, () => {});
+          };
+          img.onerror = () => {};
+          img.src = url;
         };
         const put = (list) => {
           const files = list.filter((f) => f.type === 'file' && EXT.test(f.name))
