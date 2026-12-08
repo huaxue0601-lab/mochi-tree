@@ -4,8 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>MochiTree — Spatial Soft-Body Installation</title>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+  <script src="vendor/three.min.js"></script>
+  <script src="vendor/confetti.min.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/hands.js"></script>
   <style>
     :root {
@@ -4437,7 +4437,7 @@
         root.add(hit);
 
         const hNorm = 0.16 + (i / 8) * 0.68;
-        const treeSlot = getSpiralPoint(hNorm, i * 2.1 + 0.8).multiplyScalar(0.91);
+        const treeSlot = getSpiralPoint(hNorm, i * 2.1 + 0.8).multiplyScalar(1.02);
         const galAng = (i / 8) * Math.PI * 2;
         const nebulaSlot = new THREE.Vector3(Math.cos(galAng) * 3.45, 2.8 + (i % 3) * 0.85, Math.sin(galAng) * 3.45);
 
@@ -4449,12 +4449,10 @@
 
       // 相册联动：自动读取仓库 ./photos 目录里的图片，填满 8 个画框
       (function loadRepoPhotos() {
-        const REPO = 'huaxue0601-lab/mochi-tree';
-        const DIR = 'photos';
-        const EXT = /\.(jpg|jpeg|png|webp|gif)$/i;
+        // 直接用同域相对路径读取 photos/1~8.jpg：不经过 GitHub API，也不依赖 raw.githubusercontent
+        const FILES = ['1', '2', '3', '4', '5', '6', '7', '8'].map((n) => `photos/${n}.jpg`);
         const applyOne = (card, url) => {
           const img = new Image();
-          img.crossOrigin = 'anonymous';
           img.onload = () => {
             const cvs = document.createElement('canvas');
             cvs.width = 512;
@@ -4471,17 +4469,7 @@
           img.onerror = () => {};
           img.src = url;
         };
-        const put = (list) => {
-          const files = list.filter((f) => f.type === 'file' && EXT.test(f.name))
-            .sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
-          if (!files.length) return;
-          photoCards.forEach((card, i) => applyOne(card, files[i % files.length].download_url));
-        };
-        fetch(`https://api.github.com/repos/${REPO}/contents/${DIR}`, {
-          headers: { Accept: 'application/vnd.github+json' }
-        }).then((r) => (r.ok ? r.json() : null)).then((list) => {
-          if (Array.isArray(list)) put(list);
-        }).catch(() => {});
+        photoCards.forEach((card, i) => applyOne(card, FILES[i % FILES.length]));
       })();
 
       // 3D Wax-Sealed Greeting Envelopes
@@ -6495,6 +6483,7 @@
         introCeremony.revealTimer = setTimeout(() => {
           document.body.classList.remove('intro-ui-revealing');
           wakeUI();
+          if (window.__mochiPhotoHint) window.__mochiPhotoHint();
         }, 1280);
       }
 
@@ -7378,7 +7367,7 @@
             dummyObj.position.copy(pc.root.position);
             dummyObj.lookAt(camera.position);
             pc.root.quaternion.slerp(dummyObj.quaternion, Math.min(1, dt * 7));
-            const targetSc = state.nebulaBlend > 0.3 ? 0.86 : 0.22;
+            const targetSc = state.nebulaBlend > 0.3 ? 0.86 : 0.46;
             pc.curScale = lerp(pc.curScale, targetSc, Math.min(1, dt * 6));
           }
           pc.root.scale.setScalar(pc.curScale);
@@ -7451,5 +7440,24 @@
       setTimeout(pulseAura, 350);
     })();
   </script>
+  <div id="photoHint">树上的金色画框里是你的照片 —— 点一下，它会飞到你面前</div>
+  <style>
+    #photoHint{position:fixed;left:50%;bottom:92px;transform:translate(-50%,14px);z-index:60;
+      padding:10px 18px;border-radius:999px;background:rgba(20,16,10,.72);backdrop-filter:blur(10px);
+      border:1px solid rgba(245,207,118,.38);color:#f6e6c4;font-size:13px;letter-spacing:.06em;white-space:nowrap;
+      font-family:-apple-system,"PingFang SC",system-ui,sans-serif;opacity:0;pointer-events:none;
+      transition:opacity .5s ease,transform .5s ease}
+    #photoHint.on{opacity:1;transform:translate(-50%,0)}
+    @media (max-width:560px){#photoHint{font-size:11px;padding:8px 12px;bottom:76px;white-space:normal;max-width:86vw;text-align:center}}
+  </style>
+  <script>
+    window.__mochiPhotoHint = function () {
+      var el = document.getElementById('photoHint');
+      if (!el) return;
+      el.classList.add('on');
+      setTimeout(function () { el.classList.remove('on'); }, 9000);
+    };
+  </script>
+
 </body>
 </html>
