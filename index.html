@@ -4450,8 +4450,10 @@
       // 相册联动：自动读取仓库 ./photos 目录里的图片，填满 8 个画框
       (function loadRepoPhotos() {
         // 直接用同域相对路径读取 photos/1~8.jpg：不经过 GitHub API，也不依赖 raw.githubusercontent
-        const FILES = ['1', '2', '3', '4', '5', '6', '7', '8'].map((n) => `photos/${n}.jpg`);
-        const applyOne = (card, url) => {
+        const IDX = ['1', '2', '3', '4', '5', '6', '7', '8'];
+        const FILES = IDX.map((n) => `photos/${n}.jpg`);
+        const THUMBS = IDX.map((n) => `photos/t/${n}.jpg`);
+        const applyOne = (card, url, onDone) => {
           const img = new Image();
           img.onload = () => {
             const cvs = document.createElement('canvas');
@@ -4465,11 +4467,18 @@
             if (card.photoMat.map && card.photoMat.map.dispose) card.photoMat.map.dispose();
             card.photoMat.map = tex;
             card.photoMat.needsUpdate = true;
+            if (onDone) onDone();
           };
           img.onerror = () => {};
           img.src = url;
         };
-        photoCards.forEach((card, i) => applyOne(card, FILES[i % FILES.length]));
+        // 先取 8KB 的缩略图秒出画面，再回补 640px 高清；错峰 90ms，避免一次性抢带宽
+        photoCards.forEach((card, i) => {
+          const k = i % FILES.length;
+          setTimeout(() => {
+            applyOne(card, THUMBS[k], () => applyOne(card, FILES[k]));
+          }, i * 90);
+        });
       })();
 
       // 3D Wax-Sealed Greeting Envelopes
